@@ -36,7 +36,7 @@ export function SettingsScreen() {
   async function backupShare() {
     if (busy) return;
     setBusy(true);
-    try { const b = await makeBackup(); await shareFile(b.uri, 'application/json', 'Share DODO backup'); }
+    try { const b = await makeBackup(); await shareFile(b.uri, 'application/json', 'Share backup'); }
     catch (e) { toast(`Backup failed: ${(e as Error).message}`, 'error'); }
     finally { setBusy(false); }
   }
@@ -46,7 +46,7 @@ export function SettingsScreen() {
     try {
       const b = await makeBackup();
       const ok = await exportToFolder(b.uri, b.name, 'application/json');
-      toast(ok ? `Backup saved: ${b.name}` : `Backup kept inside DODO: ${b.name}`);
+      toast(ok ? `Backup saved: ${b.name}` : `Backup kept inside z: ${b.name}`);
     } catch (e) { toast(`Backup failed: ${(e as Error).message}`, 'error'); }
     finally { setBusy(false); }
   }
@@ -126,7 +126,7 @@ export function SettingsScreen() {
       </Card>
       <Section>About</Section>
       <Card>
-        <Text style={s.title}>DODO</Text>
+        <Text style={s.title}>z</Text>
         <Text style={s.sub}>Offline attendance manager for class representatives. Version 1.0.0 · database v{SCHEMA_VERSION}. No internet, accounts or cloud.</Text>
       </Card>
     </Screen>

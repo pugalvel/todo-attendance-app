@@ -56,9 +56,9 @@ export function parseAndValidateBackup(text: string): BackupFile {
   try {
     data = JSON.parse(text);
   } catch {
-    return fail('the file is not valid (corrupted or not a DODO backup).');
+    return fail('the file is not valid (corrupted or not a backup from this app).');
   }
-  if (!data || typeof data !== 'object' || data.app !== BACKUP_APP) return fail('it is not a DODO backup file.');
+  if (!data || typeof data !== 'object' || data.app !== BACKUP_APP) return fail('it is not a backup file from this app.');
   if (data.format !== BACKUP_FORMAT) return fail('it was made by an incompatible version.');
   if (typeof data.schemaVersion !== 'number' || data.schemaVersion > SCHEMA_VERSION) return fail('it is from a newer version of the app.');
   if (!data.tables || typeof data.tables !== 'object') return fail('data tables are missing.');
