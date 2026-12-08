@@ -17,7 +17,8 @@ export function AttendanceSetupScreen() {
   const c = useColors();
   const [subjectId, setSubjectId] = useState<number | null>(null);
   const [date, setDate] = useState(toDateKey(new Date()));
-  const [period, setPeriod] = useState(1);
+  const [periods, setPeriods] = useState<number[]>([1]);
+  const togglePeriod = (p: number) => setPeriods((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p].sort((x, y) => x - y)));
   const { data, loading } = useLoad(async () => ({ subjects: await listSubjects(db), students: await countStudents(db) }));
 
   if (loading && !data) return <Screen title="Take Attendance"><Loading /></Screen>;
@@ -38,15 +39,20 @@ export function AttendanceSetupScreen() {
   async function start() {
     if (selected === null) { toast('Select a subject first.', 'error'); return; }
     if (!isValidDateKey(date)) { toast('Enter the date as YYYY-MM-DD.', 'error'); return; }
-    const existing = await findSession(db, selected, date, period);
+    if (periods.length === 0) { toast('Select at least one period.', 'error'); return; }
+    let existing = null;
+    for (const p of periods) {
+      existing = await findSession(db, selected, date, p);
+      if (existing) break;
+    }
     if (existing) {
-      Alert.alert('Already saved', `Attendance for this subject on ${formatDate(date)}, period ${period} is already saved. Open it to edit.`, [
+      Alert.alert('Already saved', `Attendance for this subject on ${formatDate(date)}, period ${existing.period_number} is already saved. Open it to edit, or untick that period.`, [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Open', onPress: () => nav.push({ name: 'session', sessionId: existing.session_id }) },
       ]);
       return;
     }
-    nav.push({ name: 'mark', subjectId: selected, date, period });
+    nav.push({ name: 'mark', subjectId: selected, date, periods });
   }
 
   return (
@@ -71,9 +77,9 @@ export function AttendanceSetupScreen() {
           <Button label="Today" kind="secondary" small onPress={() => setDate(toDateKey(new Date()))} />
         </View>
       </Card>
-      <Section>3. Period</Section>
+      <Section>3. Periods (tap to select one or more)</Section>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16 }}>
-        {[1, 2, 3, 4, 5, 6, 7, 8].map((p) => <Chip key={p} label={`Period ${p}`} selected={period === p} onPress={() => setPeriod(p)} />)}
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((p) => <Chip key={p} label={`Period ${p}`} selected={periods.includes(p)} onPress={() => togglePeriod(p)} />)}
       </View>
     </Screen>
   );

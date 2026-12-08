@@ -55,12 +55,28 @@ export async function createSession(
   db: Db,
   input: { subjectId: number; date: string; period: number; absentIds: number[] },
 ): Promise<number> {
-  validateSessionKey(input.date, input.period);
+  const ids = await createSessions(db, { subjectId: input.subjectId, date: input.date, periods: [input.period], absentIds: input.absentIds });
+  return ids[0];
+}
+
+/**
+ * One session per selected period, all with the same absentees, saved all-or-nothing:
+ * if any period already has attendance, nothing is saved.
+ */
+export async function createSessions(
+  db: Db,
+  input: { subjectId: number; date: string; periods: number[]; absentIds: number[] },
+): Promise<number[]> {
+  const periods = [...new Set(input.periods)].sort((a, b) => a - b);
+  if (periods.length === 0) throw new ValidationError('Select at least one period.');
+  for (const p of periods) validateSessionKey(input.date, p);
   return db.transaction(async (tx) => {
     const subj = await tx.first<{ subject_id: number }>('SELECT subject_id FROM subjects WHERE subject_id = ?', [input.subjectId]);
     if (!subj) throw new ValidationError('Subject not found.');
-    if (await findSession(tx, input.subjectId, input.date, input.period)) {
-      throw new DuplicateError('Attendance for this subject, date and period is already saved. Open it from History to edit.');
+    for (const p of periods) {
+      if (await findSession(tx, input.subjectId, input.date, p)) {
+        throw new DuplicateError(`Attendance for this subject, date and period ${p} is already saved. Open it from History to edit.`);
+      }
     }
     const students = await tx.all<{ student_id: number }>('SELECT student_id FROM students WHERE is_active = 1');
     if (students.length === 0) throw new ValidationError('Add students before taking attendance.');
@@ -68,19 +84,23 @@ export async function createSession(
     for (const a of input.absentIds) if (!ids.has(a)) throw new ValidationError('Unknown student marked absent.');
     const absent = new Set(input.absentIds);
     const t = nowIso();
-    const r = await tx.run(
-      'INSERT INTO attendance_sessions (subject_id, attendance_date, period_number, created_at, updated_at, is_cancelled) VALUES (?,?,?,?,?,0)',
-      [input.subjectId, input.date, input.period, t, t],
-    );
-    const sid = r.lastInsertRowId;
-    for (const s of students) {
-      await tx.run('INSERT INTO attendance_records (session_id, student_id, attendance_status) VALUES (?,?,?)', [
-        sid,
-        s.student_id,
-        absent.has(s.student_id) ? 'ABSENT' : 'PRESENT',
-      ]);
+    const created: number[] = [];
+    for (const p of periods) {
+      const r = await tx.run(
+        'INSERT INTO attendance_sessions (subject_id, attendance_date, period_number, created_at, updated_at, is_cancelled) VALUES (?,?,?,?,?,0)',
+        [input.subjectId, input.date, p, t, t],
+      );
+      const sid = r.lastInsertRowId;
+      for (const s of students) {
+        await tx.run('INSERT INTO attendance_records (session_id, student_id, attendance_status) VALUES (?,?,?)', [
+          sid,
+          s.student_id,
+          absent.has(s.student_id) ? 'ABSENT' : 'PRESENT',
+        ]);
+      }
+      created.push(sid);
     }
-    return sid;
+    return created;
   });
 }
 

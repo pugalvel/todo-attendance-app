@@ -23,6 +23,9 @@ const CSS = `
   .absent { font-weight: bold; }
   .totals { margin-top: 6px; font-size: 11.5pt; page-break-inside: avoid; break-inside: avoid; }
   .totals p { margin: 3px 0; font-weight: bold; }
+  .absentees { margin-top: 14px; page-break-inside: auto; }
+  .absentees h3 { font-size: 12pt; margin: 0 0 4px 0; }
+  table.abs { width: 60%; }
   .session { }
   .session + .session { page-break-before: always; break-before: page; }
 `;
@@ -53,6 +56,17 @@ function totals(records: RecordRow[]): string {
   return `<div class="totals"><p>Total Present: ${c.present}</p><p>Total Absent: ${c.absent}</p></div>`;
 }
 
+/** Separate list at the bottom: only the absent students, roll number and name in their own columns. */
+function absenteeList(records: RecordRow[]): string {
+  const abs = records.filter((r) => r.status === 'ABSENT');
+  if (abs.length === 0) return `<div class="absentees"><h3>Absentees</h3><p class="meta">No absentees.</p></div>`;
+  const rows = abs.map((r) => `<tr><td class="roll">${escapeHtml(r.roll_number)}</td><td>${escapeHtml(r.name)}</td></tr>`).join('');
+  return (
+    `<div class="absentees"><h3>Absentees</h3>` +
+    `<table class="abs"><thead><tr><th class="roll">Roll No.</th><th>Name</th></tr></thead><tbody>${rows}</tbody></table></div>`
+  );
+}
+
 function wrap(body: string): string {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body>${body}</body></html>`;
 }
@@ -64,7 +78,8 @@ export function buildDailyHtml(courseName: string, session: PdfSession): string 
       `<p class="meta"><b>Course Name:</b> ${escapeHtml(courseName)}</p>` +
       `<p class="meta"><b>Date:</b> ${formatDate(session.date)}</p>` +
       table(session.records) +
-      totals(session.records),
+      totals(session.records) +
+      absenteeList(session.records),
   );
 }
 
@@ -76,6 +91,7 @@ export function buildHistoryHtml(courseName: string, sessions: PdfSession[]): st
       `<p class="meta"><b>Date:</b> ${formatDate(s.date)}</p>` +
       table(s.records) +
       totals(s.records) +
+      absenteeList(s.records) +
       `</div>`,
   );
   const body =

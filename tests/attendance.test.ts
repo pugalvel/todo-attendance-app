@@ -4,7 +4,7 @@ import { freshDb, seed90, seedSubjects } from './helpers';
 import { addStudent } from '../src/database/repositories/students';
 import { deleteOrArchiveSubject, listSubjects, addSubject } from '../src/database/repositories/subjects';
 import {
-  createSession, findSession, getSession, getSessionRecords, updateSessionAttendance, listAudit,
+  createSession, createSessions, findSession, getSession, getSessionRecords, updateSessionAttendance, listAudit,
   listSessionsForSubject, cancelSession, countSessions,
 } from '../src/database/repositories/attendance';
 import { DuplicateError, ValidationError } from '../src/database/types';
@@ -99,4 +99,24 @@ test('subject with history is archived, not deleted; unused subject is deleted',
   assert.equal((await listSubjects(db)).some((s) => s.subject_id === dbms), false);
   assert.equal((await listSubjects(db, { includeArchived: true })).some((s) => s.subject_id === dbms), true);
   assert.equal((await listSessionsForSubject(db, dbms)).length, 1, 'history preserved');
+});
+
+test('multiple periods at once: one session per period, same absentees, all-or-nothing', async () => {
+  const db = await freshDb();
+  const ids = await seed90(db);
+  const { dbms } = await seedSubjects(db);
+  const sids = await createSessions(db, { subjectId: dbms, date: '2026-12-08', periods: [3, 1, 2, 2], absentIds: [ids[0], ids[7]] });
+  assert.equal(sids.length, 3, 'duplicate period numbers are merged');
+  const sessions = await listSessionsForSubject(db, dbms);
+  assert.deepEqual(sessions.map((s) => s.period_number), [1, 2, 3]);
+  for (const sid of sids) {
+    const recs = await getSessionRecords(db, sid);
+    assert.equal(recs.length, 90);
+    assert.equal(recs.filter((r) => r.status === 'ABSENT').length, 2);
+  }
+  // period 2 exists, so asking for 2 and 4 saves nothing, not even 4
+  await assert.rejects(() => createSessions(db, { subjectId: dbms, date: '2026-12-08', periods: [2, 4], absentIds: [] }), DuplicateError);
+  assert.equal(await findSession(db, dbms, '2026-12-08', 4), null);
+  await assert.rejects(() => createSessions(db, { subjectId: dbms, date: '2026-12-08', periods: [], absentIds: [] }), ValidationError);
+  assert.equal((await listSessionsForSubject(db, dbms)).length, 3);
 });

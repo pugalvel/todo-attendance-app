@@ -7,18 +7,18 @@ import { useLoad } from '../ui/useLoad';
 import { listStudents } from '../database/repositories/students';
 import { getSubject } from '../database/repositories/subjects';
 import {
-  Status, createSession, getSession, getSessionRecords, updateSessionAttendance,
+  Status, createSessions, getSession, getSessionRecords, updateSessionAttendance,
 } from '../database/repositories/attendance';
 import { DuplicateError } from '../database/types';
 import { formatDate } from '../utils/format';
 import { useColors } from '../theme/theme';
 
 export type MarkMode =
-  | { kind: 'new'; subjectId: number; date: string; period: number }
+  | { kind: 'new'; subjectId: number; date: string; periods: number[] }
   | { kind: 'edit'; sessionId: number };
 
 interface Row { id: number; roll: string; name: string; }
-interface Loaded { rows: Row[]; courseName: string; date: string; period: number; originalAbsent: Set<number>; subjectId: number; }
+interface Loaded { rows: Row[]; courseName: string; date: string; period: number; periods?: number[]; originalAbsent: Set<number>; subjectId: number; }
 
 export function MarkAttendanceScreen({ mode }: { mode: MarkMode }) {
   const { db, toast } = useApp();
@@ -39,7 +39,7 @@ export function MarkAttendanceScreen({ mode }: { mode: MarkMode }) {
       return {
         rows: students.map((x) => ({ id: x.student_id, roll: x.roll_number, name: x.name })),
         courseName: subject?.course_name ?? '',
-        date: mode.date, period: mode.period, originalAbsent: new Set<number>(), subjectId: mode.subjectId,
+        date: mode.date, period: mode.periods[0], periods: mode.periods, originalAbsent: new Set<number>(), subjectId: mode.subjectId,
       };
     }
     const session = await getSession(db, mode.sessionId);
@@ -95,9 +95,9 @@ export function MarkAttendanceScreen({ mode }: { mode: MarkMode }) {
     setErr(null);
     try {
       if (mode.kind === 'new') {
-        const sid = await createSession(db, { subjectId: mode.subjectId, date: mode.date, period: mode.period, absentIds: [...current] });
-        toast(`Saved: ${presentCount} present, ${absentCount} absent`);
-        nav.replace({ name: 'session', sessionId: sid });
+        const sids = await createSessions(db, { subjectId: mode.subjectId, date: mode.date, periods: mode.periods, absentIds: [...current] });
+        toast(`Saved ${sids.length} period${sids.length === 1 ? '' : 's'}: ${presentCount} present, ${absentCount} absent`);
+        nav.replace({ name: 'session', sessionId: sids[0] });
       } else {
         const map: Record<number, Status> = {};
         for (const r of data.rows) map[r.id] = current.has(r.id) ? 'ABSENT' : 'PRESENT';
@@ -130,7 +130,7 @@ export function MarkAttendanceScreen({ mode }: { mode: MarkMode }) {
 
   const header = (
     <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-      <Text style={s.sub} numberOfLines={1}>{data.courseName} · {formatDate(data.date)} · Period {data.period}</Text>
+      <Text style={s.sub} numberOfLines={1}>{data.courseName} · {formatDate(data.date)} · {data.periods && data.periods.length > 1 ? `Periods ${data.periods.join(', ')}` : `Period ${data.period}`}</Text>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
         <Badge label={`Present ${presentCount}`} tone="present" />
         <Badge label={`Absent ${absentCount}`} tone="absent" />

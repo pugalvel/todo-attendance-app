@@ -66,7 +66,7 @@ function Router() {
     case 'subjects': return <SubjectsScreen />;
     case 'reports': return <ReportsScreen />;
     case 'settings': return <SettingsScreen />;
-    case 'mark': return <MarkAttendanceScreen key={`${route.subjectId}|${route.date}|${route.period}`} mode={{ kind: 'new', subjectId: route.subjectId, date: route.date, period: route.period }} />;
+    case 'mark': return <MarkAttendanceScreen key={`${route.subjectId}|${route.date}|${route.periods.join(',')}`} mode={{ kind: 'new', subjectId: route.subjectId, date: route.date, periods: route.periods }} />;
     case 'edit': return <MarkAttendanceScreen key={`e${route.sessionId}`} mode={{ kind: 'edit', sessionId: route.sessionId }} />;
     case 'subjectHistory': return <SubjectHistoryScreen subjectId={route.subjectId} />;
     case 'session': return <SessionScreen key={route.sessionId} sessionId={route.sessionId} />;

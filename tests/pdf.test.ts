@@ -30,7 +30,28 @@ test('daily PDF: all students, sorted, correct totals, only required fields', as
   for (const banned of ['%', 'percent', 'Period', 'CS23401', '@', 'Phone', 'Email', 'Remarks']) {
     assert.equal(text.includes(banned), false, `banned content: ${banned}`);
   }
-  assert.equal((html.match(/<th[ >]/g) ?? []).length, 3, 'exactly three columns');
+  const main = html.slice(0, html.indexOf('class="absentees"'));
+  assert.equal((main.match(/<th[ >]/g) ?? []).length, 3, 'main table has exactly three columns');
+});
+
+test('daily PDF: separate absentees list at the bottom with roll no and name', async () => {
+  const db = await freshDb();
+  const ids = await seed90(db);
+  const { dbms } = await seedSubjects(db);
+  const sid = await createSession(db, { subjectId: dbms, date: '2026-12-07', period: 1, absentIds: [ids[4], ids[1], ids[89]] });
+  const html = buildDailyHtml('DBMS', { date: '2026-12-07', records: await getSessionRecords(db, sid) });
+  const at = html.indexOf('class="absentees"');
+  assert.ok(at > html.indexOf('Total Absent: 3'), 'absentees list comes after the totals');
+  const list = html.slice(at);
+  const rows = [...list.matchAll(/<tr><td class="roll">(.*?)<\/td><td>(.*?)<\/td><\/tr>/g)].map((m) => [m[1], m[2]]);
+  const recs = await getSessionRecords(db, sid);
+  const expected = recs.filter((r) => r.status === 'ABSENT').map((r) => [r.roll_number, r.name]);
+  assert.equal(expected.length, 3);
+  assert.deepEqual(rows, expected, 'absentees listed in roll order with their own roll number and name');
+  assert.deepEqual(rows.map((r) => r[0]), [...rows.map((r) => r[0])].sort((a, b) => Number(a) - Number(b)));
+  assert.match(list, /<th class="roll">Roll No\.<\/th><th>Name<\/th>/);
+  const none = buildDailyHtml('DBMS', { date: '2026-12-07', records: (await getSessionRecords(db, sid)).map((r) => ({ ...r, status: 'PRESENT' as const })) });
+  assert.match(none, /No absentees\./);
 });
 
 test('history PDF: every session present, in order, each with own totals', async () => {

@@ -8,7 +8,7 @@ export type Route =
   | { name: 'subjects' }
   | { name: 'reports' }
   | { name: 'settings' }
-  | { name: 'mark'; subjectId: number; date: string; period: number }
+  | { name: 'mark'; subjectId: number; date: string; periods: number[] }
   | { name: 'edit'; sessionId: number }
   | { name: 'subjectHistory'; subjectId: number }
   | { name: 'session'; sessionId: number };
