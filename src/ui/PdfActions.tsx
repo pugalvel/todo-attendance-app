@@ -34,7 +34,7 @@ export function PdfActions({ kind, build, onSaved }: { kind: 'DAILY' | 'HISTORY'
     const f = await createPdf(db, { kind, subjectId: b.subjectId, html: b.html, label: b.label });
     onSaved?.();
     const ok = await exportToFolder(f.uri, f.fileName, 'application/pdf');
-    toast(ok ? `Saved ${f.fileName}` : `Kept inside z (Reports list): ${f.fileName}`);
+    toast(ok ? `Saved ${f.fileName}` : `Kept inside Zebra (Reports list): ${f.fileName}`);
   });
 
   return (

@@ -1,4 +1,4 @@
-# DODO
+# Zebra (project name DODO)
 
 Offline attendance manager for a class representative (Expo React Native, TypeScript, SQLite). No internet, no accounts, no cloud: all data stays on the phone.
 
