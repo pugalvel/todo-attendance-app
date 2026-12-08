@@ -11,6 +11,7 @@ import { ThemeMode, ThemeProvider, dark, light, useColors } from '../theme/theme
 import { AppCtx } from './context';
 import { NavProvider, TabName, useNav } from '../nav/nav';
 import { Button, Loading } from '../ui/components';
+import { Intro } from '../ui/Intro';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { StudentsScreen } from '../screens/StudentsScreen';
 import { SubjectsScreen } from '../screens/SubjectsScreen';
@@ -198,9 +199,12 @@ function Root() {
 }
 
 export default function AppRoot() {
+  const [intro, setIntro] = useState(true);
+  const done = useCallback(() => setIntro(false), []);
   return (
     <SafeAreaProvider>
       <Root />
+      {intro ? <Intro onDone={done} /> : null}
     </SafeAreaProvider>
   );
 }
