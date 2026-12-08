@@ -131,7 +131,7 @@ function Root() {
 
   const authenticate = useCallback(async () => {
     try {
-      const res = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Zebra' });
+      const res = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock z' });
       if (res.success) { setUnlocked(true); setLockMsg(''); }
       else setLockMsg('Not unlocked. Try again.');
     } catch {
@@ -166,7 +166,7 @@ function Root() {
     return (
       <ThemeProvider value={palette}>
         <View style={{ flex: 1, padding: 24, justifyContent: 'center', backgroundColor: palette.bg }}>
-          <Text style={{ color: palette.text, fontSize: 18, fontWeight: '700' }}>Zebra could not open its database</Text>
+          <Text style={{ color: palette.text, fontSize: 18, fontWeight: '700' }}>z could not open its database</Text>
           <Text style={{ color: palette.sub, marginTop: 8 }}>{boot.message}</Text>
           <Text style={{ color: palette.sub, marginTop: 8 }}>Your data has not been changed. Close and reopen the app. If this keeps happening, do not uninstall; restore from a backup instead.</Text>
         </View>
@@ -177,7 +177,7 @@ function Root() {
     return (
       <ThemeProvider value={palette}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.bg, padding: 24 }}>
-          <Text style={{ color: palette.text, fontSize: 28, fontWeight: '800' }}>Zebra</Text>
+          <Text style={{ color: palette.text, fontSize: 28, fontWeight: '800' }}>z</Text>
           <Text style={{ color: palette.sub, marginVertical: 12 }}>{lockMsg || 'Locked'}</Text>
           <Button label="Unlock" onPress={authenticate} />
         </View>

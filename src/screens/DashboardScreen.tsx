@@ -31,10 +31,10 @@ export function DashboardScreen() {
     recent: await listRecentSessions(db, 5),
     reports: await listReports(db, 3),
   }));
-  if (loading && !data) return <Screen title="Zebra"><Loading /></Screen>;
-  if (!data) return <Screen title="Zebra"><Empty title="Could not load" hint={error ?? ''} /></Screen>;
+  if (loading && !data) return <Screen title="z"><Loading /></Screen>;
+  if (!data) return <Screen title="z"><Empty title="Could not load" hint={error ?? ''} /></Screen>;
   return (
-    <Screen title="Zebra" scroll>
+    <Screen title="z" scroll>
       <View style={{ flexDirection: 'row', paddingHorizontal: 12 }}>
         <Stat value={data.students} label="Students" />
         <Stat value={data.subjects} label="Subjects" />
