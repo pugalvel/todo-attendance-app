@@ -11,6 +11,7 @@ import {
 } from '../database/repositories/attendance';
 import { DuplicateError } from '../database/types';
 import { formatDate } from '../utils/format';
+import { withSerialNumbers } from '../utils/attendance';
 import { useColors } from '../theme/theme';
 
 export type MarkMode =
@@ -57,7 +58,8 @@ export function MarkAttendanceScreen({ mode }: { mode: MarkMode }) {
   const visible = useMemo(() => {
     if (!data) return [];
     const q = search.trim().toLowerCase();
-    return q ? data.rows.filter((r) => r.roll.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)) : data.rows;
+    const numbered = withSerialNumbers(data.rows);
+    return q ? numbered.filter((r) => r.roll.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)) : numbered;
   }, [data, search]);
 
   if (loading && !data) return <Screen title="Attendance" onBack={nav.pop}><Loading /></Screen>;
@@ -186,11 +188,12 @@ export function MarkAttendanceScreen({ mode }: { mode: MarkMode }) {
           const isAbsent = current.has(item.id);
           return (
             <Pressable onPress={() => toggle(item.id)} accessibilityRole="checkbox" accessibilityState={{ checked: isAbsent }}
-              accessibilityLabel={`${item.roll} ${item.name} ${isAbsent ? 'absent' : 'present'}`}
+              accessibilityLabel={`${item.serialNo} ${item.roll} ${item.name} ${isAbsent ? 'absent' : 'present'}`}
               style={{
                 flexDirection: 'row', alignItems: 'center', minHeight: 52, marginHorizontal: 16, marginVertical: 3, paddingHorizontal: 14, borderRadius: 12,
                 backgroundColor: isAbsent ? c.absentSoft : c.card, borderWidth: 1, borderColor: isAbsent ? c.absent : c.border,
               }}>
+              <Text style={[s.sub, { width: 28, textAlign: 'left' }]}>{item.serialNo}</Text>
               <Text style={[s.title, { width: 64 }]}>{item.roll}</Text>
               <Text style={[s.body, { flex: 1 }]} numberOfLines={1}>{item.name}</Text>
               <Badge label={isAbsent ? 'ABSENT' : 'PRESENT'} tone={isAbsent ? 'absent' : 'present'} />
